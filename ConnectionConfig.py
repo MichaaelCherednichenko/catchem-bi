@@ -9,14 +9,18 @@ import os
 spark_home = f"C:{os.sep}DevApps{os.sep}bigdatatools{os.sep}spark-3.5.2-bin-hadoop3" # Change to own hadoop-folder. Use double slashes when needed. You can also use os.sep instead of the double slaches.
 hadoop_home = f"C:{os.sep}DevApps{os.sep}bigdatatools{os.sep}hadoop-3.4.0-win10-x64" # For windows: use the hadoop folder in bigdatatools. For linux/mac: Try with provided hadoop folder in bigdatatools, if that doesn't work, download hadoop from the apache website: https://hadoop.apache.org/release/3.4.0.html
 #java_home = "C:"+ os.sep + "Program Files" + os.sep +"Java" +os.sep + "jdk-11"
-java_home = "/usr/lib/jvm/java-17-openjdk-amd64"
+java_home = "/Users/michaelcherednichenko/Library/Java/JavaVirtualMachines/temurin-17.0.13/Contents/Home"
 #### Not needed when running with the JUPYTER DOCKER CONTAINER################################
 
 # DO NOT CHANGE ANYTHING BELOW THIS LINE
 #Configparser is a helper class to read properties from a configuration file
+base_dir = os.path.dirname(os.path.abspath(__file__))
+config_path = os.path.join(base_dir, "config.ini")
 config = ConfigParser()
-config.read('config.ini') #Define connection properties is the config file
-cn = "default" #This is the default connection-name. Create a "default" profile in config.ini
+loaded = config.read(config_path)
+print("Loaded config:", loaded)
+print("Config path:", config_path)
+cn = "default"
 
 
 #This function can be used to set systemvariables before running code. This eliminates the need to set the variables in the os.
@@ -27,12 +31,12 @@ def setupEnvironment():
     # os.environ["SPARK_HOME"] = spark_home
     # os.environ["HADOOP_HOME"] = hadoop_home
     # os.environ["PYSPARK_HADOOP_VERSION"] ="3"
-    # os.environ["JAVA_HOME"] = java_home + os.sep
+    os.environ["JAVA_HOME"] = java_home
     # pathlist = [spark_home + os.sep + "bin", hadoop_home + os.sep +  "bin", java_home + os.sep + "bin"]
     ##### Not needed when running with the JUPYTER DOCKER CONTAINER################################
     pathlist = [java_home + os.sep + "bin"]
-    os.environ["PATH"] += os.pathsep + os.pathsep.join(pathlist)
-    print("Environment variables are set...")
+    os.environ["PATH"] = java_home + os.sep + "bin" + os.pathsep + os.environ["PATH"]
+    print("JAVA_HOME:", os.environ["JAVA_HOME"])
 
 
 #This function can be used to list all environment variables.
@@ -51,6 +55,10 @@ def startLocalCluster(appName, partitions=4):
         .config("spark.executor.extraJavaOptions",
                 "-Dsasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username=RHUIVNZYHMOODAKC password=/bkAQpKgCWjkPfTgxRY973VOhKf+MmwFulZLrAdrwdlXUTta0AUvNjo/8U57R8/w; -Dsasl.mechanism=PLAIN") \
         .master("local[*]"))
+        extra_packages = ["org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.0", "org.postgresql:postgresql:42.7.7",
+                                  "org.elasticsearch:elasticsearch-spark-30_2.13:9.1.2"]
+
+        builder = configure_spark_with_delta_pip(builder,extra_packages=extra_packages)
         spark = builder.getOrCreate()
         return spark
         # These are the packages that are needed for the sparksession to work with kafka and sqlserver

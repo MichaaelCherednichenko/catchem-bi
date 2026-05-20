@@ -7,7 +7,7 @@
 network="datacomponents"
 pysparkjupyter_name="sparkjupyter"
 postgres_name="postgres"
-project_root="/home/joske/DevProjects/Databricks/"
+project_root="/Users/michaelcherednichenko/PycharmProjects/am_15_michael-kacper"
 
 # Check if the network exists
 if ! docker network ls --format "{{.Name}}" | grep -q "^${network}$"; then
@@ -18,16 +18,16 @@ fi
 docker build -t pysparkjupyter -f pysparkjupyter/Dockerfile .
 
 # Run Postgres container
-docker run --network=$network --name=$postgres_name --hostname=$postgres_name --mac-address=c6:d8:da:94:7b:42 \
-  --env=POSTGRES_PASSWORD=data \
-  --env=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/17/bin \
-  --env=GOSU_VERSION=1.17 \
-  --env=LANG=en_US.utf8 \
-  --env=PG_MAJOR=17 \
-  --env=PG_VERSION=17.6-1.pgdg13+1 \
-  --env=PGDATA=/var/lib/postgresql/data \
-  --volume=/var/lib/postgresql/data \
-  -p 5432:5432 --restart=no --runtime=runc -d postgres:latest
+docker run \
+  --network="$network" \
+  --name="$postgres_name" \
+  --hostname="$postgres_name" \
+  --mac-address=c6:d8:da:94:7b:42 \
+  -e POSTGRES_PASSWORD=data \
+  -p 6432:5432 \
+  -v pgdata:/var/lib/postgresql \
+  --restart=no \
+  -d postgres:17
 
 # Run PySpark Jupyter container
 docker run --detach --hostname=$pysparkjupyter_name --network=$network --name=$pysparkjupyter_name \
